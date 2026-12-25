@@ -18,20 +18,21 @@ func TestParse(t *testing.T) {
 	}{
 		{
 			name: "defaults",
-			want: Config{Listen: "127.0.0.1:8090", GatewayURL: "http://localhost:8080"},
+			want: Config{Listen: "127.0.0.1:8090", GatewayURL: "http://localhost:8080", MaxSteps: 5},
 		},
 		{
 			name: "environment",
 			env:  map[string]string{"ORCHESTRATOR_LISTEN": "127.0.0.1:1", "GATEWAY_URL": "http://gw:2/"},
-			want: Config{Listen: "127.0.0.1:1", GatewayURL: "http://gw:2"},
+			want: Config{Listen: "127.0.0.1:1", GatewayURL: "http://gw:2", MaxSteps: 5},
 		},
 		{
 			name: "flags win",
 			args: []string{"-listen", "127.0.0.1:3", "-gateway", "https://gw:4"},
 			env:  map[string]string{"ORCHESTRATOR_LISTEN": "127.0.0.1:1", "GATEWAY_URL": "http://gw:2"},
-			want: Config{Listen: "127.0.0.1:3", GatewayURL: "https://gw:4"},
+			want: Config{Listen: "127.0.0.1:3", GatewayURL: "https://gw:4", MaxSteps: 5},
 		},
 		{name: "gateway without scheme", args: []string{"-gateway", "gw:4"}, wantErr: true},
+		{name: "too few steps", args: []string{"-max-steps", "1"}, wantErr: true},
 		{name: "unknown flag", args: []string{"-nope"}, wantErr: true},
 	}
 	for _, tt := range tests {
