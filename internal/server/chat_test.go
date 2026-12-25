@@ -75,6 +75,8 @@ func TestChatErrorsBeforeStream(t *testing.T) {
 		{"no model", `{"messages":[{"role":"user","content":"x"}]}`, 400, "missing_model"},
 		{"no messages", `{"model":"m"}`, 400, "missing_messages"},
 		{"bad role", `{"model":"m","messages":[{"role":"tool","content":"x"}]}`, 400, "invalid_request"},
+		{"bad image size", `{"model":"m","messages":[{"role":"user","content":"x"}],"image":{"size":"big"}}`, 400, "invalid_request"},
+		{"bad seed", `{"model":"m","messages":[{"role":"user","content":"x"}],"image":{"seed":-1}}`, 400, "invalid_request"},
 		{"bad location", `{"model":"m","messages":[{"role":"user","content":"x"}],"location":{"lat":91,"lon":0}}`, 400, "invalid_request"},
 	}
 	for _, tt := range tests {

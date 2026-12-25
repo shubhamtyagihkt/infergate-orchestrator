@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"regexp"
 
 	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/agent"
 	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/gateway"
@@ -90,8 +91,16 @@ func parseRequest(body io.Reader) (*agent.Request, error) {
 	if l := req.Location; l != nil && (l.Lat < -90 || l.Lat > 90 || l.Lon < -180 || l.Lon > 180) {
 		return nil, &requestError{"invalid_request", "'location' is out of range"}
 	}
+	if size := req.Image.Size; size != "" && !imageSize.MatchString(size) {
+		return nil, &requestError{"invalid_request", "'image.size' must look like 512x512"}
+	}
+	if seed := req.Image.Seed; seed != nil && *seed < 0 {
+		return nil, &requestError{"invalid_request", "'image.seed' must be 0 or more"}
+	}
 	return req, nil
 }
+
+var imageSize = regexp.MustCompile(`^[1-9][0-9]{1,3}x[1-9][0-9]{1,3}$`)
 
 // eventStream writes Server-Sent Events. The headers go out with the first one.
 type eventStream struct {
