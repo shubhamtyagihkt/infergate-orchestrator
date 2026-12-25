@@ -37,6 +37,9 @@ func main() {
 		log.Fatal(err)
 	}
 	gw := gateway.New(cfg.GatewayURL)
+	if cfg.OpenWeatherKey == "" {
+		log.Print("OPENWEATHER_API_KEY is not set: get_weather is not offered")
+	}
 	a := &agent.Agent{Chat: gw, Tools: tools.All(tools.Env{Config: cfg, Gateway: gw}), MaxSteps: cfg.MaxSteps}
 	log.Printf("listening on %s, gateway %s", ln.Addr(), cfg.GatewayURL)
 	if err := serve(ctx, ln, server.New(a)); err != nil {

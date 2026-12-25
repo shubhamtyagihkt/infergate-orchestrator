@@ -16,6 +16,11 @@ type Config struct {
 	GatewayURL string
 	ImageModel string
 	MaxSteps   int
+	// OpenWeatherURL is the OpenWeather API base URL.
+	OpenWeatherURL string
+	// OpenWeatherKey comes from the environment only: a flag would show in
+	// the process list. It is secret, so do not print Config.
+	OpenWeatherKey string
 }
 
 // Parse reads args (without the program name) and the environment. Usage and
@@ -33,6 +38,7 @@ func Parse(args []string, getenv func(string) string, output io.Writer) (Config,
 	fs.StringVar(&c.Listen, "listen", env("ORCHESTRATOR_LISTEN", "127.0.0.1:8090"), "listen address (env ORCHESTRATOR_LISTEN)")
 	fs.StringVar(&c.GatewayURL, "gateway", env("GATEWAY_URL", "http://localhost:8080"), "OpenAI-compatible gateway base URL (env GATEWAY_URL)")
 	fs.StringVar(&c.ImageModel, "image-model", env("IMAGE_MODEL", "z-image-turbo"), "image model used when a request names none (env IMAGE_MODEL)")
+	fs.StringVar(&c.OpenWeatherURL, "openweather-url", env("OPENWEATHER_URL", "https://api.openweathermap.org"), "OpenWeather API base URL (env OPENWEATHER_URL); the key is read from OPENWEATHER_API_KEY")
 	fs.IntVar(&c.MaxSteps, "max-steps", 5, "most model turns per request")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
@@ -41,6 +47,10 @@ func Parse(args []string, getenv func(string) string, output io.Writer) (Config,
 	if c.GatewayURL, err = baseURL("gateway", c.GatewayURL); err != nil {
 		return Config{}, err
 	}
+	if c.OpenWeatherURL, err = baseURL("OpenWeather", c.OpenWeatherURL); err != nil {
+		return Config{}, err
+	}
+	c.OpenWeatherKey = strings.TrimSpace(getenv("OPENWEATHER_API_KEY"))
 	if c.MaxSteps < 2 {
 		return Config{}, fmt.Errorf("max-steps must be at least 2 for tools to be usable")
 	}
