@@ -14,8 +14,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/agent"
 	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/config"
+	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/gateway"
 	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/server"
+	"github.com/shubhamtyagihkt/infergate-orchestrator/internal/tools"
 )
 
 func main() {
@@ -33,8 +36,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("listening on %s", ln.Addr())
-	if err := serve(ctx, ln, server.New()); err != nil {
+	gw := gateway.New(cfg.GatewayURL)
+	a := &agent.Agent{Chat: gw, Tools: tools.All(tools.Env{Config: cfg, Gateway: gw}), MaxSteps: cfg.MaxSteps}
+	log.Printf("listening on %s, gateway %s", ln.Addr(), cfg.GatewayURL)
+	if err := serve(ctx, ln, server.New(a)); err != nil {
 		log.Fatal(err)
 	}
 }

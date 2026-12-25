@@ -14,6 +14,7 @@ import (
 type Config struct {
 	Listen     string
 	GatewayURL string
+	MaxSteps   int
 }
 
 // Parse reads args (without the program name) and the environment. Usage and
@@ -30,12 +31,16 @@ func Parse(args []string, getenv func(string) string, output io.Writer) (Config,
 	fs.SetOutput(output)
 	fs.StringVar(&c.Listen, "listen", env("ORCHESTRATOR_LISTEN", "127.0.0.1:8090"), "listen address (env ORCHESTRATOR_LISTEN)")
 	fs.StringVar(&c.GatewayURL, "gateway", env("GATEWAY_URL", "http://localhost:8080"), "OpenAI-compatible gateway base URL (env GATEWAY_URL)")
+	fs.IntVar(&c.MaxSteps, "max-steps", 5, "most model turns per request")
 	if err := fs.Parse(args); err != nil {
 		return Config{}, err
 	}
 	var err error
 	if c.GatewayURL, err = baseURL("gateway", c.GatewayURL); err != nil {
 		return Config{}, err
+	}
+	if c.MaxSteps < 2 {
+		return Config{}, fmt.Errorf("max-steps must be at least 2 for tools to be usable")
 	}
 	return c, nil
 }
