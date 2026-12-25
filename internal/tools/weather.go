@@ -18,6 +18,8 @@ import (
 
 const weatherTimeout = 10 * time.Second
 
+var errUnknownPlace = errors.New("the weather service does not know that place")
+
 func init() {
 	register(func(env Env) agent.Tool {
 		// Without a key the tool is not offered.
@@ -81,7 +83,16 @@ func (t *weatherTool) Run(ctx context.Context, call agent.Call) (string, error) 
 	default:
 		return "The user's location is not known. Ask the user which city they want the weather for.", nil
 	}
-	return t.current(ctx, q)
+	report, err := t.current(ctx, q)
+	// Small models fill city with phrases such as "where the user is". When the
+	// location is known, answer for it and say so, in case the city was real.
+	if errors.Is(err, errUnknownPlace) && city != "" && call.Request.Location != nil {
+		report, err = t.Run(ctx, agent.Call{Arguments: json.RawMessage("{}"), Request: call.Request})
+		if err == nil {
+			report = fmt.Sprintf("No place called %q was found, so this is for the user's location. %s", city, report)
+		}
+	}
+	return report, err
 }
 
 func (t *weatherTool) current(ctx context.Context, q url.Values) (string, error) {
@@ -98,7 +109,7 @@ func (t *weatherTool) current(ctx context.Context, q url.Values) (string, error)
 	switch resp.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound:
-		return "", errors.New("the weather service does not know that place")
+		return "", errUnknownPlace
 	case http.StatusUnauthorized:
 		return "", errors.New("the weather service rejected the API key")
 	case http.StatusTooManyRequests:
