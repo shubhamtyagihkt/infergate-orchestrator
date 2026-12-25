@@ -118,3 +118,19 @@ func TestWeatherOfferedOnlyWithKey(t *testing.T) {
 		t.Error("get_weather must be offered exactly when a key is set")
 	}
 }
+
+func TestWeatherUnknownCityFallsBackToLocation(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("q") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, weatherBody)
+	}))
+	defer srv.Close()
+
+	got, err := runWeather(t, srv.URL, `{"city":"where the user is"}`, &agent.Location{Lat: 18.5, Lon: 73.9})
+	if err != nil || !strings.Contains(got, `No place called "where the user is"`) || !strings.Contains(got, "Pune, IN") {
+		t.Fatalf("result %q, err %v", got, err)
+	}
+}
